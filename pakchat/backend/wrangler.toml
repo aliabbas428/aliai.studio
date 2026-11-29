@@ -1,0 +1,8 @@
+name = "pakchat-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-29"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pakchat-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
