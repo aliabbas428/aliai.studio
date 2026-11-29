@@ -1,0 +1,14 @@
+# Android
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+
+# Node
+node_modules/
+
+# Wrangler
+.wrangler/
+.dev.vars
+.env
