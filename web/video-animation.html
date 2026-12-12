@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video Animation — AliAI Studio</title>
+<link rel="stylesheet" href="/video-animation.css">
+</head>
+<body>
+<div class="shell">
+<header class="top"><a class="brand" href="/">← AliAI Studio</a><span class="pill">VIDEO LAB</span></header>
+<main>
+<section class="intro"><p class="eyebrow">AI CREATION WORKSPACE</p><h1>Image to Video</h1><p class="sub">Bring a still image to life with a motion prompt. Wan 2.1 connection can be added as your generation engine.</p></section>
+<section class="workspace">
+<div class="panel">
+<h2>1. Upload an image</h2>
+<label class="upload" for="imageFile"><span class="upload-icon">＋</span><strong id="uploadTitle">Choose an image</strong><span id="uploadHint">PNG, JPG or WEBP · up to 10 MB</span><img id="preview" alt="Image preview" hidden></label>
+<input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+<h2 class="second">2. Describe the motion</h2>
+<textarea id="prompt" maxlength="1200" placeholder="Example: Gentle camera push-in, the person naturally blinks and smiles, hair moves softly in the breeze. Keep the face and clothing consistent."></textarea>
+<div class="counter"><span>Describe the movement, camera angle and mood.</span><span id="count">0 / 1200</span></div>
+<div class="settings"><label>Video format<select id="ratio"><option value="9:16">Portrait · 9:16</option><option value="16:9">Landscape · 16:9</option><option value="1:1">Square · 1:1</option></select></label><label>Duration<select id="duration"><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label></div>
+<button id="generate" class="generate">Generate animation <span>→</span></button>
+<p id="status" class="status" role="status">Select an image and write a motion prompt to get started.</p>
+</div>
+<aside class="panel sidepanel"><h2>Preview</h2><div class="result" id="result"><div class="result-mark">✦</div><strong>Your video will appear here</strong><span>MP4 output · ready to download when generation is connected</span></div><a id="download" class="download" hidden download="aliai-animation.mp4">Download video</a><div class="note"><strong>Generation engine</strong><p>This workspace needs a running Wan 2.1 video service. The interface is ready; generation will work after the service endpoint is connected. No paid API is called by this page.</p></div></aside>
+</section>
+</main>
+</div>
+<script src="/video-animation.js"></script>
+</body></html>
