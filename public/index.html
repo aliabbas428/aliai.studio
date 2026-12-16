@@ -17,7 +17,7 @@ textarea{width:100%;border:0;outline:0;resize:none;font:inherit;min-height:64px;
 @media(max-width:700px){.side{display:none}.chat{padding:25px 14px}.composer{padding:10px}.top{padding:0 14px}}
 </style></head>
 <body><div class="app">
-<aside class="side"><div class="brand">AliAI Studio</div><button class="new" onclick="newChat()">＋ New chat</button><div class="hint">Claude-style interface powered by your configured Cloudflare Workers AI model.<br><br>It is not Claude Pro and does not unlock a paid Claude subscription.</div></aside>
+<aside class="side"><div class="brand">AliAI Studio</div><button class="new" onclick="newChat()">＋ New chat</button><a class="new" style="display:block;margin-top:10px;text-decoration:none" href="/video-studio.html">✦ AI Video Studio</a><div class="hint">Claude-style interface powered by your configured Cloudflare Workers AI model.<br><br>It is not Claude Pro and does not unlock a paid Claude subscription.</div></aside>
 <main class="main"><header class="top">AI Assistant</header><section id="chat" class="chat"><div class="wrap" id="messages"><div class="welcome"><h1>How can I help?</h1><p>Ask anything — coding, writing, analysis, or ideas.</p></div></div></section>
 <div class="composer"><div class="box"><textarea id="prompt" placeholder="Message AliAI Studio…" onkeydown="key(event)"></textarea><div class="row"><span class="status" id="status">Ready</span><button class="send" id="send" onclick="send()">Send</button></div></div></div>
 </main></div>
