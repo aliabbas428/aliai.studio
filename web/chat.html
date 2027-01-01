@@ -1,40 +1,62 @@
 <!doctype html>
-<html lang="ur" dir="ltr">
-<head>
+<html lang="ur"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AliAI Studio — AI Coding Chat</title><link rel="stylesheet" href="/style.css">
-<style>
-.chat{max-width:900px;margin:0 auto;padding:24px 16px}.messages{min-height:55vh;display:flex;flex-direction:column;gap:12px;margin:20px 0}.msg{padding:14px 16px;border:1px solid #2b3240;border-radius:14px;background:#151922;white-space:pre-wrap}.user{align-self:flex-end;max-width:80%}.assistant{align-self:flex-start;max-width:85%}.composer{display:flex;gap:10px;position:sticky;bottom:12px}.composer textarea{flex:1;min-height:52px;resize:vertical;padding:12px;border-radius:12px;border:1px solid #303846;background:#0f1117;color:#fff}.composer button{min-width:90px}.back{display:inline-block;margin-bottom:16px;color:#aeb6c2;text-decoration:none}.status{font-size:13px;color:#aeb6c2;margin-top:8px}
-</style>
-</head>
-<body>
-<main class="chat">
-<a class="back" href="/">← AliAI Studio</a>
-<header><h1>AI Coding Chat</h1><p>Cloudflare Workers AI کے ساتھ coding assistant۔</p></header>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span class="status">Multi-turn chat enabled</span><button id="newChat" type="button">New chat</button></div>
-<div id="messages" class="messages">
-<div class="msg assistant">السلام علیکم! AliAI Studio تیار ہے۔ Free Workers AI model سے coding request لکھیں۔</div>
-</div>
-<form id="composer" class="composer">
-<textarea id="prompt" placeholder="مثلاً: میرے لیے Python میں calculator بناؤ..." required></textarea>
-<button id="send" type="submit">Send</button>
-</form>
-<div id="status" class="status"></div>
-</main>
+<title>AliAI — Your AI Assistant</title><link rel="stylesheet" href="/style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"><\/script>
+</head><body class="chat-page">
+<main class="chat-shell">
+<aside class="chat-sidebar"><a class="brand" href="/">✦ AliAI</a><button id="newChat" class="new-chat" type="button">＋ نئی گفتگو</button><div class="side-note">آپ کا ذاتی AI اسسٹنٹ</div><div class="model-label">AI ENGINE</div><div class="model-name">Cloudflare Workers AI</div><div class="side-note">فی الحال مفت GLM ماڈل</div><div class="side-footer">AliAI Studio</div></aside>
+<section class="chat-main">
+<header class="chat-top"><div><h1>AliAI</h1><p>سوچیں، پوچھیں، تخلیق کریں۔</p></div><span class="online-dot">● آن لائن</span></header>
+<div id="messages" class="messages" aria-live="polite"><div class="welcome"><div class="welcome-icon">✦</div><h2>السلام علیکم!</h2><p>میں AliAI ہوں۔ آپ کس کام میں مدد چاہتے ہیں؟</p><div class="suggestions"><button type="button" data-prompt="مجھے انگریزی بولنے کی مشق کرواؤ۔">انگریزی کی مشق</button><button type="button" data-prompt="میرے لیے ایک Python پروگرام لکھو۔">کوڈ لکھو</button><button type="button" data-prompt="اس موضوع کی تحقیق اور خلاصہ کرو: ">تحقیق کرو</button></div></div></div>
+<div id="attachment" class="attachment" hidden></div>
+<form id="composer" class="composer"><input id="fileInput" type="file" accept="application/pdf,.pdf" hidden><button id="attach" class="icon-btn" type="button" title="PDF اپلوڈ کریں">＋</button><textarea id="prompt" rows="1" placeholder="AliAI سے کچھ بھی پوچھیں..." required></textarea><button id="send" class="send-btn" type="submit">بھیجیں ↑</button></form>
+<div id="status" class="status-line">AI کی فراہم کردہ معلومات کی تصدیق کر لیا کریں۔</div>
+</section></main>
 <script>
-const messages=document.getElementById("messages"), promptEl=document.getElementById("prompt"), send=document.getElementById("send"), statusEl=document.getElementById("status");
-const history=[];
-document.getElementById("newChat").addEventListener("click",()=>{history.length=0;messages.innerHTML="";add("نئی گفتگو شروع ہوگئی ہے۔ میں پچھلی گفتگو کا سیاق استعمال نہیں کروں گا۔","assistant");statusEl.textContent="New conversation";promptEl.focus();});
-function add(text, cls){const el=document.createElement("div");el.className="msg "+cls;el.textContent=text;messages.appendChild(el);window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});}
+pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const messagesEl=document.getElementById("messages"),promptEl=document.getElementById("prompt"),sendBtn=document.getElementById("send"),statusEl=document.getElementById("status"),fileInput=document.getElementById("fileInput"),attachmentEl=document.getElementById("attachment");
+const history=[];let pdfText="",pdfName="";
+function addMessage(content,role){
+ const wrap=document.createElement("article");wrap.className="message "+role;
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="assistant"?"✦":"آپ";
+ const body=document.createElement("div");body.className="message-body";
+ const label=document.createElement("div");label.className="message-label";label.textContent=role==="assistant"?"AliAI":"آپ";
+ const text=document.createElement("div");text.className="message-text";
+ if(role==="assistant")renderAnswer(text,content);else text.textContent=content;
+ body.append(label,text);wrap.append(avatar,body);messagesEl.append(wrap);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function renderAnswer(target,raw){
+ const re=new RegExp("\\x60{3}([a-zA-Z0-9_+-]*)\\n?([\\\\s\\\\S]*?)\\x60{3}","g");
+ let last=0,match;
+ while((match=re.exec(String(raw)))!==null){
+  const prose=String(raw).slice(last,match.index).trim();if(prose){const p=document.createElement("div");p.className="prose";p.textContent=prose;target.append(p);}
+  const box=document.createElement("div");box.className="code-wrap";const top=document.createElement("div");top.className="code-top";
+  const lang=document.createElement("span");lang.textContent=match[1]||"code";const copy=document.createElement("button");copy.type="button";copy.textContent="Copy";
+  const codeText=match[2].replace(/\\n$/,"");copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(codeText);copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy",1200);}catch{copy.textContent="Copy unavailable";}});
+  const pre=document.createElement("pre"),code=document.createElement("code");code.textContent=codeText;pre.append(code);top.append(lang,copy);box.append(top,pre);target.append(box);last=re.lastIndex;
+ }
+ const tail=String(raw).slice(last).trim();if(tail){const p=document.createElement("div");p.className="prose";p.textContent=tail;target.append(p);}
+ if(!target.childNodes.length)target.textContent=String(raw);
+}
+async function extractPdf(file){
+ if(file.size>10*1024*1024)throw new Error("PDF کا سائز 10 MB سے کم ہونا چاہیے۔");
+ const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out="";
+ for(let n=1;n<=Math.min(pdf.numPages,30);n++){const page=await pdf.getPage(n),tc=await page.getTextContent();out+="\\n[صفحہ "+n+"]\\n"+tc.items.map(x=>x.str).join(" ");}
+ if(!out.trim())throw new Error("PDF سے قابلِ مطالعہ متن نہیں ملا؛ ممکن ہے یہ اسکین شدہ ہو۔");
+ return out.slice(0,20000);
+}
+document.getElementById("attach").addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",async()=>{const file=fileInput.files[0];if(!file)return;statusEl.textContent="PDF پڑھ رہا ہوں…";try{pdfText=await extractPdf(file);pdfName=file.name;attachmentEl.hidden=false;attachmentEl.textContent="📄 "+pdfName+" — متن تیار ہے ";const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.onclick=()=>{pdfText="";pdfName="";attachmentEl.hidden=true;fileInput.value="";};attachmentEl.append(remove);statusEl.textContent="PDF تیار ہے؛ اب اس کے بارے میں سوال پوچھیں۔";}catch(e){statusEl.textContent=e.message;}});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{promptEl.value=b.dataset.prompt;promptEl.focus();}));
+document.getElementById("newChat").addEventListener("click",()=>{history.length=0;messagesEl.innerHTML="";pdfText="";pdfName="";attachmentEl.hidden=true;addMessage("نئی گفتگو شروع ہوگئی ہے۔ پچھلی گفتگو کا سیاق شامل نہیں ہوگا۔","assistant");statusEl.textContent="نئی گفتگو";});
 document.getElementById("composer").addEventListener("submit",async e=>{
- e.preventDefault(); const prompt=promptEl.value.trim(); if(!prompt)return;
- add(prompt,"user"); history.push({role:"user",content:prompt}); promptEl.value=""; send.disabled=true; statusEl.textContent="AI جواب تیار کر رہا ہے…";
- try{
-   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
-   const data=await r.json(); if(!r.ok) throw new Error(data.error||"Request failed.");
-   add(data.answer,"assistant"); history.push({role:"assistant",content:data.answer}); statusEl.textContent="Ready";
- }catch(err){add("Error: "+err.message,"assistant");statusEl.textContent="Cloudflare Workers AI configuration check کریں۔";}
- finally{send.disabled=false;promptEl.focus();}
+ e.preventDefault();const question=promptEl.value.trim();if(!question&&!pdfText)return;
+ const userText=(pdfText?"اس PDF ("+pdfName+") کی بنیاد پر جواب دیں۔\\n\\nPDF متن:\\n"+pdfText+"\\n\\nسوال: ":"")+question;
+ addMessage(question||("PDF کا خلاصہ: "+pdfName),"user");history.push({role:"user",content:userText});promptEl.value="";sendBtn.disabled=true;statusEl.textContent="جواب تیار ہو رہا ہے…";
+ try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});const data=await r.json();if(!r.ok)throw new Error(data.error||"درخواست مکمل نہیں ہوئی۔");addMessage(data.answer,"assistant");history.push({role:"assistant",content:data.answer});pdfText="";pdfName="";attachmentEl.hidden=true;fileInput.value="";statusEl.textContent="تیار";}
+ catch(err){history.pop();addMessage("خرابی: "+err.message,"assistant");statusEl.textContent="کنکشن یا AI configuration چیک کریں۔";}
+ finally{sendBtn.disabled=false;promptEl.focus();}
 });
-</script>
-</body></html>
+promptEl.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("composer").requestSubmit();}});
+</script></body></html>
