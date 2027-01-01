@@ -33,7 +33,7 @@ function renderAnswer(target,raw){
   const prose=String(raw).slice(last,match.index).trim();if(prose){const p=document.createElement("div");p.className="prose";p.textContent=prose;target.append(p);}
   const box=document.createElement("div");box.className="code-wrap";const top=document.createElement("div");top.className="code-top";
   const lang=document.createElement("span");lang.textContent=match[1]||"code";const copy=document.createElement("button");copy.type="button";copy.textContent="Copy";
-  const codeText=match[2].replace(/\\n$/,"");copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(codeText);copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy",1200);}catch{copy.textContent="Copy unavailable";}});
+  const codeText=match[2].replace(/\n$/,"");copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(codeText);copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy",1200);}catch{copy.textContent="Copy unavailable";}});
   const pre=document.createElement("pre"),code=document.createElement("code");code.textContent=codeText;pre.append(code);top.append(lang,copy);box.append(top,pre);target.append(box);last=re.lastIndex;
  }
  const tail=String(raw).slice(last).trim();if(tail){const p=document.createElement("div");p.className="prose";p.textContent=tail;target.append(p);}
@@ -42,7 +42,7 @@ function renderAnswer(target,raw){
 async function extractPdf(file){
  if(file.size>10*1024*1024)throw new Error("PDF کا سائز 10 MB سے کم ہونا چاہیے۔");
  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;let out="";
- for(let n=1;n<=Math.min(pdf.numPages,30);n++){const page=await pdf.getPage(n),tc=await page.getTextContent();out+="\\n[صفحہ "+n+"]\\n"+tc.items.map(x=>x.str).join(" ");}
+ for(let n=1;n<=Math.min(pdf.numPages,30);n++){const page=await pdf.getPage(n),tc=await page.getTextContent();out+="\n[صفحہ "+n+"]\n"+tc.items.map(x=>x.str).join(" ");}
  if(!out.trim())throw new Error("PDF سے قابلِ مطالعہ متن نہیں ملا؛ ممکن ہے یہ اسکین شدہ ہو۔");
  return out.slice(0,20000);
 }
