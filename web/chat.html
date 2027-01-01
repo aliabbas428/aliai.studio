@@ -27,7 +27,7 @@ function addMessage(content,role){
  body.append(label,text);wrap.append(avatar,body);messagesEl.append(wrap);messagesEl.scrollTop=messagesEl.scrollHeight;
 }
 function renderAnswer(target,raw){
- const re=new RegExp("\\x60{3}([a-zA-Z0-9_+-]*)\\n?([\\\\s\\\\S]*?)\\x60{3}","g");
+ const re=new RegExp("\\x60{3}([a-zA-Z0-9_+-]*)\\n?([\\s\\S]*?)\\x60{3}","g");
  let last=0,match;
  while((match=re.exec(String(raw)))!==null){
   const prose=String(raw).slice(last,match.index).trim();if(prose){const p=document.createElement("div");p.className="prose";p.textContent=prose;target.append(p);}
