@@ -33,11 +33,24 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/api/chat") {
       try {
-        const body = await request.json(), prompt = String(body.prompt || "").trim();
-        if (!prompt) return Response.json({error:"Prompt is required."},{status:400});
+        const body = await request.json();
+        const prompt = String(body.prompt || "").trim();
+        const incoming = Array.isArray(body.messages) ? body.messages : [];
+        const history = incoming
+          .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+          .slice(-12)
+          .map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
+        if (!prompt && !history.length) return Response.json({error:"Message is required."},{status:400});
         if (!env.AI) return Response.json({error:"Workers AI binding is not configured yet."},{status:503});
-        const result = await env.AI.run(env.AI_MODEL || "@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:"You are AliAI Studio, a helpful coding assistant. Be accurate and practical. Answer in Urdu or Roman Urdu when asked in that language."},{role:"user",content:prompt}]});
-        return Response.json({answer:result?.response || result?.output_text || result?.text || "No response returned."});
+        const messages = [
+          {role:"system",content:"You are AliAI, a capable and careful AI assistant. Give accurate, useful answers. Never invent facts, sources, quotations, or actions. Clearly say when you are uncertain. Reply in the language the user uses; support Urdu script, Roman Urdu, English and Persian. For coding, explain briefly and provide complete, runnable code when appropriate. Keep conversation context from earlier messages. Do not claim to be Anthropic Claude; you are AliAI."},
+          ...history
+        ];
+        if (prompt) messages.push({role:"user",content:prompt.slice(0,12000)});
+        const result = await env.AI.run(env.AI_MODEL || "@cf/zai-org/glm-4.7-flash",{messages});
+        const answer = result?.response || result?.output_text || result?.text || "";
+        if (!answer) return Response.json({error:"The AI model returned an empty response. Please try again."},{status:502});
+        return Response.json({answer});
       } catch(error) { return Response.json({error:error?.message || "Workers AI request failed."},{status:500}); }
     }
     return env.ASSETS.fetch(request);
