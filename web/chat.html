@@ -52,7 +52,7 @@ document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click"
 document.getElementById("newChat").addEventListener("click",()=>{history.length=0;messagesEl.innerHTML="";pdfText="";pdfName="";attachmentEl.hidden=true;addMessage("نئی گفتگو شروع ہوگئی ہے۔ پچھلی گفتگو کا سیاق شامل نہیں ہوگا۔","assistant");statusEl.textContent="نئی گفتگو";});
 document.getElementById("composer").addEventListener("submit",async e=>{
  e.preventDefault();const question=promptEl.value.trim();if(!question&&!pdfText)return;
- const userText=(pdfText?"اس PDF ("+pdfName+") کی بنیاد پر جواب دیں۔\\n\\nPDF متن:\\n"+pdfText+"\\n\\nسوال: ":"")+question;
+ const userText=(pdfText?"اس PDF ("+pdfName+") کی بنیاد پر جواب دیں۔ PDF متن: "+pdfText+" سوال: ":"")+question;
  addMessage(question||("PDF کا خلاصہ: "+pdfName),"user");history.push({role:"user",content:userText});promptEl.value="";sendBtn.disabled=true;statusEl.textContent="جواب تیار ہو رہا ہے…";
  try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});const data=await r.json();if(!r.ok)throw new Error(data.error||"درخواست مکمل نہیں ہوئی۔");addMessage(data.answer,"assistant");history.push({role:"assistant",content:data.answer});pdfText="";pdfName="";attachmentEl.hidden=true;fileInput.value="";statusEl.textContent="تیار";}
  catch(err){history.pop();addMessage("خرابی: "+err.message,"assistant");statusEl.textContent="کنکشن یا AI configuration چیک کریں۔";}
