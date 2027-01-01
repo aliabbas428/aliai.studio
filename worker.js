@@ -31,6 +31,9 @@ export default {
     if (url.pathname === "/api/video/animate" && request.method === "POST") {
       return Response.json({error:"Video rendering is not connected yet. The storyboard generator is ready; connect a video-generation API to render clips."},{status:503});
     }
+    if (url.pathname === "/api/status" && request.method === "GET") {
+      return Response.json({ provider: env.ANTHROPIC_API_KEY ? "Anthropic Claude" : "Cloudflare Workers AI", claudeConfigured: Boolean(env.ANTHROPIC_API_KEY), model: env.ANTHROPIC_API_KEY ? (env.ANTHROPIC_MODEL || "claude-sonnet-5") : (env.AI_MODEL || "@cf/zai-org/glm-4.7-flash") });
+    }
     if (request.method === "POST" && url.pathname === "/api/chat") {
       try {
         const body = await request.json();
@@ -41,17 +44,42 @@ export default {
           .slice(-12)
           .map(m => ({ role: m.role, content: m.content.slice(0, 12000) }));
         if (!prompt && !history.length) return Response.json({error:"Message is required."},{status:400});
-        if (!env.AI) return Response.json({error:"Workers AI binding is not configured yet."},{status:503});
-        const messages = [
-          {role:"system",content:"You are AliAI, a capable and careful AI assistant. Give accurate, useful answers. Never invent facts, sources, quotations, or actions. Clearly say when you are uncertain. Reply in the language the user uses; support Urdu script, Roman Urdu, English and Persian. For coding, explain briefly and provide complete, runnable code when appropriate. Keep conversation context from earlier messages. Do not claim to be Anthropic Claude; you are AliAI."},
-          ...history
-        ];
+        const system = "You are AliAI, a capable and careful AI assistant. Give accurate, useful answers. Never invent facts, sources, quotations, or actions. Clearly say when you are uncertain. Reply in the language the user uses; support Urdu script, Roman Urdu, English and Persian. For coding, explain briefly and provide complete, runnable code when appropriate. Keep conversation context from earlier messages. You are AliAI, not the Claude product.";
+        const messages = [...history];
         if (prompt) messages.push({role:"user",content:prompt.slice(0,12000)});
-        const result = await env.AI.run(env.AI_MODEL || "@cf/zai-org/glm-4.7-flash",{messages});
-        const answer = result?.response || result?.output_text || result?.text || "";
+        let answer = "";
+        if (env.ANTHROPIC_API_KEY) {
+          const response = await fetch("https://api.anthropic.com/v1/messages", {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-api-key": env.ANTHROPIC_API_KEY,
+              "anthropic-version": "2026-10-21"
+            },
+            body: JSON.stringify({
+              model: env.ANTHROPIC_MODEL || "claude-sonnet-5",
+              max_tokens: 4096,
+              system,
+              messages
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            return Response.json({error: data?.error?.message || "Claude API request failed.", provider:"Anthropic Claude"}, {status: response.status});
+          }
+          answer = Array.isArray(data.content) ? data.content.filter(x => x.type === "text").map(x => x.text).join("\\n") : "";
+        } else {
+          if (!env.AI) return Response.json({error:"No AI provider is configured. Add ANTHROPIC_API_KEY or enable Workers AI."},{status:503});
+          const result = await env.AI.run(env.AI_MODEL || "@cf/zai-org/glm-4.7-flash", {
+            messages: [{role:"system",content:system}, ...messages]
+          });
+          answer = result?.response || result?.output_text || result?.text || "";
+        }
         if (!answer) return Response.json({error:"The AI model returned an empty response. Please try again."},{status:502});
-        return Response.json({answer});
-      } catch(error) { return Response.json({error:error?.message || "Workers AI request failed."},{status:500}); }
+        return Response.json({answer, provider: env.ANTHROPIC_API_KEY ? "Anthropic Claude" : "Cloudflare Workers AI"});
+      } catch(error) {
+        return Response.json({error:error?.message || "AI request failed."},{status:500});
+      }
     }
     return env.ASSETS.fetch(request);
   }
